@@ -29,3 +29,14 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class SamplingCreatePayload(BaseModel):
+    zone: str
+    labels: list[str]
+    time_start: str | None = None
+    time_end: str | None = None
+
+
+class SamplingLineIdsPayload(BaseModel):
+    line_ids: list[int] = Field(default_factory=list)

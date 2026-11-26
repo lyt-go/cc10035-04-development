@@ -16,7 +16,9 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/sampling_receipt.py  取样签收单接口（批量导出质检交付）
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
+│   ├── app/services/sampling_receipt.py  取样签收单领域服务
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
@@ -76,6 +78,26 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载真实业务差异并维持36题位容量。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 取样签收单（批量导出 · 质检交付）
+
+批量导出工作台新增「取样签收单」入口（页面 `/batch_export/sampling-receipts`），
+按 **库区 + 探头标签 + 时间段** 发起可签收的质检交付。
+
+- **服务端审定成员范围**：只纳入指定库区内、与所选标签存在有效绑定（`tag_binding`
+  中 `qc_label` 且状态为已绑定）、探头状态有效、时段内存在读数的探头行。同名标签在
+  B 库的探头不会扩大 A 库交付范围；无绑定/失效/标签不匹配的探头只进 `excluded` 审计，不能交付。
+- **绑定快照**：建单时冻结每行的关系编号、标签版本、绑定时间；历史签收可回查签收时点
+  与当时的绑定依据，后续解绑不覆盖已签收行。
+- **签收与解绑冲突**：签收时逐行重审，资格缩小的可领取行转为「已退出」并记录原因，
+  已签收行保持有效；原单据继续可用，页面区分已退出、已签收、可领取三类行。
+- **异常补领**：已退出行在重新满足资格（如重新绑定）后可补领，通过后恢复可领取、
+  刷新绑定快照并记录补领次数。
+- **下载与旧链接**：`GET /api/sampling-receipts/{id}` 每次刷新按当前资格重审可领取行；
+  CSV 下载内容与实际获准范围一致，B 库与未许可探头行不会出现。
+
+接口前缀 `/api/sampling-receipts`：`GET /options`、`GET ""`（历史回查）、`POST ""`（建单）、
+`GET /{id}`、`POST /{id}/sign`、`POST /{id}/reissue`、`GET /{id}/download`。
 
 领域：数据工程
 子方向：数据采集、爬虫与RPA

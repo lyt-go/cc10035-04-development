@@ -9,6 +9,15 @@
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
+        <button
+          v-if="meta.key === 'batch_export'"
+          class="btn"
+          data-testid="open-sampling-receipt"
+          type="button"
+          @click="openSamplingReceipt"
+        >
+          取样签收单
+        </button>
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
@@ -95,6 +104,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
   createEntry,
@@ -105,6 +115,7 @@ import {
 } from '@/api/backend-service'
 import type { EntryRow } from '@/data/types'
 
+const router = useRouter()
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
@@ -133,6 +144,10 @@ const statusSummary = computed(() =>
 function resetFilters() {
   filters.value = {}
   void reload()
+}
+
+function openSamplingReceipt() {
+  void router.push('/batch_export/sampling-receipts')
 }
 
 async function exportRows() {
